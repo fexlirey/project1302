@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель - Угадай мелодию</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+        h1 { color: #333; margin-bottom: 30px; }
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 30px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .game-card {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #48bb78; color: white; }
+        .btn-danger { background: #f56565; color: white; }
+        .btn-secondary { background: #a0aec0; color: white; }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-draft { background: #fed7d7; color: #742a2a; }
+        .status-active { background: #c6f6d5; color: #22543d; }
+        .status-finished { background: #e2e8f0; color: #2d3748; }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #666;
+        }
+        .close:hover { color: #333; }
+        .question-item {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .audio-preview {
+            margin-top: 10px;
+            width: 100%;
+        }
+        audio { width: 100%; }
+        .add-question-form {
+            background: #ebf8ff;
+            border: 2px dashed #4299e1;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👑 Панель администратора</h1>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('games')">Мои игры</div>
+            <div class="tab" onclick="switchTab('create')">Создать игру</div>
+        </div>
+        
+        <div id="games-tab" class="tab-content active">
+            <h2>Мои игры</h2>
+            <div id="games-list"></div>
+        </div>
+        
+        <div id="create-tab" class="tab-content">
+            <h2>Создать новую игру</h2>
+            <form id="create-game-form" onsubmit="createGame(event)">
+                <div class="form-group">
+                    <label>Название игры</label>
+                    <input type="text" id="game-name" required placeholder="Например: Русский рок 90-х">
+                </div>
+                <button type="submit" class="btn btn-primary">Создать игру</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="gameModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modal-game-title">Управление игрой</h2>
+            
+            <div id="questions-list" style="margin-top: 20px;">
+                <h3>Вопросы</h3>
+                <div id="questions-container"></div>
+            </div>
+            
+            <div class="add-question-form">
+                <h3 style="margin-bottom: 15px;">➕ Добавить вопрос</h3>
+                <form id="add-question-form" onsubmit="addQuestion(event)">
+                    <div class="form-group">
+                        <label>Аудиофайл (MP3)</label>
+                        <input type="file" id="question-audio" accept="audio/*" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Правильный ответ</label>
+                        <input type="text" id="correct-answer" required placeholder="Например: Кино - Группа крови">
+                    </div>
+                    <button type="submit" class="btn btn-success">Добавить вопрос</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        let currentGameId = null;
+        
+        if (!token) {
+            alert('Необходимо авторизоваться');
+            window.location.href = '/';
+        }
+
+        async function loadGames() {
+            const token = localStorage.getItem('token');
+            const gamesList = document.getElementById('games-list');
+            
+            if (!token) {
+                window.location.href = '/';
+                return;
+            }
+            
+            try {
+                gamesList.innerHTML = '<p style="color: #666; text-align: center;">Загрузка игр...</p>';
+                
+                const response = await fetch('/admin/api/games', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/';
+                    return;
+                }
+
+                const games = await response.json();
+                
+                if (games && games.length > 0) {
+                    let html = '';
+                    games.forEach(game => {
+                        const statusClass = game.status === 'draft' ? 'status-draft' : 
+                                          game.status === 'active' ? 'status-active' : 'status-finished';
+                        const statusText = game.status === 'draft' ? 'Черновик' : 
+                                         game.status === 'active' ? 'Активна' : 'Завершена';
+                        
+                        html += `
+                            <div class="game-card">
+                                <div>
+                                    <h3 style="margin-bottom: 10px;">${escapeHtml(game.name)}</h3>
+                                    <p style="color: #666; margin-bottom: 5px;">
+                                        Вопросов: ${game.questions_count || 0}
+                                    </p>
+                                    <span class="status-badge ${statusClass}">${statusText}</span>
+                                    <p style="font-size: 12px; color: #999; margin-top: 10px;">
+                                        Создана: ${new Date(game.created_at).toLocaleString('ru-RU')}
+                                    </p>
+                                </div>
+                                <div>
+                                    <button class="btn btn-primary" onclick="manageGame(${game.id}, '${escapeHtml(game.name)}')">
+                                        Управление
+                                    </button>
+                                    ${game.status === 'draft' ? `
+                                        <button class="btn btn-success" onclick="publishGame(${game.id})">
+                                            Опубликовать
+                                        </button>
+                                    ` : ''}
+                                    <button class="btn btn-danger" onclick="deleteGame(${game.id})">
+                                        Удалить
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    gamesList.innerHTML = html;
+                } else {
+                    gamesList.innerHTML = '<p style="color: #666; text-align: center;">У вас пока нет игр. Создайте первую игру!</p>';
+                }
+            } catch (error) {
+                console.error('Error loading games:', error);
+                gamesList.innerHTML = '<p style="color: #e53e3e; text-align: center;">Ошибка загрузки игр</p>';
+            }
+        }
+
+        async function createGame(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('game-name').value;
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                alert('Вы не авторизованы!');
+                window.location.href = '/';
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('name', name);
+            
+            try {
+                const response = await fetch('/admin/games/create', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+                
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/';
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert(`✅ Игра "${name}" создана!`);
+                    document.getElementById('game-name').value = '';
+                    switchTab('games');
+                } else {
+                    alert(data.detail || 'Ошибка создания игры');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка соединения');
+            }
+        }
+
+        async function manageGame(gameId, gameName) {
+            currentGameId = gameId;
+            document.getElementById('modal-game-title').textContent = `Управление: ${gameName}`;
+            await loadQuestions(gameId);
+            document.getElementById('gameModal').style.display = 'block';
+        }
+
+        async function loadQuestions(gameId) {
+            const token = localStorage.getItem('token');
+            const container = document.getElementById('questions-container');
+            
+            try {
+                container.innerHTML = '<p style="color: #666;">Загрузка вопросов...</p>';
+                
+                const response = await fetch(`/admin/games/${gameId}/questions`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/';
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (data.questions && data.questions.length > 0) {
+                    let html = '';
+                    data.questions.forEach((q, index) => {
+                        html += `
+                            <div class="question-item">
+                                <strong>Вопрос ${index + 1}</strong>
+                                <p style="margin-top: 10px; color: #667eea;">
+                                    Правильный ответ: ${escapeHtml(q.correct_answer)}
+                                </p>
+                                <div class="audio-preview">
+                                    <audio controls>
+                                        <source src="${q.audio_url}" type="audio/mpeg">
+                                    </audio>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p style="color: #666;">В этой игре пока нет вопросов</p>';
+                }
+            } catch (error) {
+                console.error('Error loading questions:', error);
+                container.innerHTML = '<p style="color: #e53e3e;">Ошибка загрузки вопросов</p>';
+            }
+        }
+
+        async function addQuestion(event) {
+            event.preventDefault();
+            
+            if (!currentGameId) {
+                alert('Ошибка: игра не выбрана');
+                return;
+            }
+            
+            const audio = document.getElementById('question-audio').files[0];
+            const correctAnswer = document.getElementById('correct-answer').value;
+            const token = localStorage.getItem('token');
+            
+            if (!audio) {
+                alert('Выберите аудиофайл');
+                return;
+            }
+            
+            if (!correctAnswer) {
+                alert('Введите правильный ответ');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('audio', audio);
+            formData.append('correct_answer', correctAnswer);
+            
+            try {
+                const response = await fetch(`/admin/games/${currentGameId}/add_question`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+                
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/';
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('✅ Вопрос добавлен!');
+                    document.getElementById('question-audio').value = '';
+                    document.getElementById('correct-answer').value = '';
+                    await loadQuestions(currentGameId);
+                } else {
+                    alert(data.detail || 'Ошибка добавления вопроса');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка соединения');
+            }
+        }
+
+        async function publishGame(gameId) {
+            if (!confirm('Опубликовать игру? Она станет доступна для всех игроков.')) {
+                return;
+            }
+            
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`/admin/games/${gameId}/publish`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/';
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('✅ Игра опубликована!');
+                    loadGames();
+                } else {
+                    alert(data.detail || 'Ошибка публикации');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка соединения');
+            }
+        }
+
+        async function deleteGame(gameId) {
+            if (!confirm('Вы уверены, что хотите удалить игру? Все вопросы и аудиофайлы будут безвозвратно удалены.')) {
+                return;
+            }
+            
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`/admin/games/${gameId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/';
+                    return;
+                }
+                
+                if (response.ok) {
+                    alert('✅ Игра удалена!');
+                    loadGames();
+                } else {
+                    const data = await response.json();
+                    alert(data.detail || 'Ошибка удаления');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка соединения');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('gameModal').style.display = 'none';
+            currentGameId = null;
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'games') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('games-tab').classList.add('active');
+                loadGames();
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('create-tab').classList.add('active');
+                document.getElementById('game-name').value = '';
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('gameModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        loadGames();
+    </script>
+</body>
+</html>

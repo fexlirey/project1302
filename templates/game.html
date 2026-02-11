@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Угадай мелодию - Игровая комната</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        .room-info {
+            font-size: 18px;
+            color: #666;
+        }
+        .status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .status.active {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .status.waiting {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+        }
+        .player-section {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .players-list {
+            margin-bottom: 20px;
+        }
+        .player-card {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .player-name {
+            font-weight: 600;
+        }
+        .player-score {
+            color: #667eea;
+            font-weight: 700;
+        }
+        .player-answering {
+            background: #fefcbf;
+            border-color: #ecc94b;
+        }
+        .music-player {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .music-player h3 {
+            color: white;
+            margin-bottom: 20px;
+        }
+        .play-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .play-btn:hover {
+            transform: scale(1.05);
+        }
+        .answer-section {
+            margin-top: 20px;
+        }
+        .answer-input {
+            display: flex;
+            gap: 10px;
+        }
+        .answer-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .answer-input input:disabled {
+            background: #f7fafc;
+            opacity: 0.7;
+        }
+        .answer-btn {
+            padding: 12px 30px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .answer-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .admin-panel {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff5f5;
+            border-radius: 15px;
+        }
+        .admin-panel h4 {
+            color: #c53030;
+            margin-bottom: 15px;
+        }
+        .pending-answer {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .admin-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .accept-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .reject-btn {
+            background: #f56565;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .chat-section {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+        }
+        .chat-message {
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #f7fafc;
+            border-radius: 10px;
+        }
+        .message-user {
+            font-weight: 600;
+            color: #667eea;
+        }
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+        }
+        .chat-send {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div>
+                <h1>🎵 Комната: {{ room_id }}</h1>
+                <div class="room-info" id="game-info"></div>
+            </div>
+            <div id="game-status" class="status waiting">Ожидание игроков</div>
+        </div>
+        
+        <div class="game-area">
+            <div class="player-section">
+                <div class="players-list">
+                    <h3>👥 Игроки</h3>
+                    <div id="players-container"></div>
+                </div>
+                
+                <div class="music-player" id="music-player" style="display: none;">
+                    <h3>🎧 Слушайте мелодию</h3>
+                    <button class="play-btn" onclick="playAudio()">▶️ Играть</button>
+                    <div style="margin-top: 20px;">
+                        <audio id="audio-player" controls style="width: 100%; display: none;"></audio>
+                    </div>
+                </div>
+                
+                <div class="answer-section" id="answer-section" style="display: none;">
+                    <div class="answer-input">
+                        <input type="text" id="answer-input" placeholder="Введите ответ..." disabled>
+                        <button class="answer-btn" id="answer-btn" onclick="submitAnswer()" disabled>Ответить</button>
+                    </div>
+                </div>
+                
+                <div id="admin-panel" class="admin-panel" style="display: none;">
+                    <h4>👑 Панель администратора</h4>
+                    <div id="pending-answer-container"></div>
+                    <div style="margin-top: 20px; display: flex; gap: 10px;">
+                        <button onclick="startGame()" id="start-game-btn" class="btn btn-primary">Начать игру</button>
+                        <button onclick="nextQuestion()" id="next-question-btn" style="display: none;">Следующий вопрос</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-section">
+                <h3>💬 Чат</h3>
+                <div id="chat-messages" class="chat-messages"></div>
+                <div class="chat-input">
+                    <input type="text" id="chat-input" placeholder="Введите сообщение...">
+                    <button class="chat-send" onclick="sendChat()">Отправить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const roomId = '{{ room_id }}';
+        const token = localStorage.getItem('token');
+        let ws = null;
+        let userData = null;
+        let isAdmin = false;
+        let isGameActive = false;
+        let canAnswer = false;
+        let currentQuestionUrl = null;
+
+        if (!token) {
+            window.location.href = '/';
+        }
+
+        try {
+            userData = JSON.parse(atob(token.split('.')[1]));
+            isAdmin = userData.is_admin === true;
+            if (isAdmin) {
+                document.getElementById('admin-panel').style.display = 'block';
+            }
+        } catch (e) {
+            window.location.href = '/';
+        }
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/${roomId}`);
+            
+            ws.onopen = function() {
+                ws.send(JSON.stringify({ token: token }));
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+            
+            ws.onclose = function() {
+                setTimeout(connectWebSocket, 3000);
+            };
+        }
+
+        function handleMessage(data) {
+            console.log('WebSocket message:', data);
+            
+            switch(data.type) {
+                case 'player_joined':
+                case 'player_left':
+                    updatePlayers(data.players);
+                    break;
+                    
+                case 'game_started':
+                    isGameActive = true;
+                    document.getElementById('game-status').textContent = '🎮 Игра идёт';
+                    document.getElementById('game-status').className = 'status active';
+                    document.getElementById('start-game-btn').style.display = 'none';
+                    document.getElementById('next-question-btn').style.display = 'block';
+                    updatePlayers(data.players);
+                    break;
+                    
+                case 'new_question':
+                    currentQuestionUrl = data.audio_url;
+                    document.getElementById('music-player').style.display = 'block';
+                    document.getElementById('answer-section').style.display = 'block';
+                    
+                    // Админ НЕ может отвечать, только игроки
+                    if (!isAdmin) {
+                        document.getElementById('answer-input').disabled = false;
+                        document.getElementById('answer-btn').disabled = false;
+                        canAnswer = true;
+                    } else {
+                        document.getElementById('answer-input').disabled = true;
+                        document.getElementById('answer-btn').disabled = true;
+                        canAnswer = false;
+                    }
+                    break;
+                    
+                case 'player_answering':
+                    document.getElementById('answer-input').disabled = true;
+                    document.getElementById('answer-btn').disabled = true;
+                    canAnswer = false;
+                    if (isAdmin) {
+                        showPendingAnswer(data.player_id, data.player_name, data.answer);
+                    }
+                    break;
+                    
+                case 'answer_accepted':
+                    updatePlayers(data.new_scores);
+                    if (isAdmin) {
+                        document.getElementById('pending-answer-container').innerHTML = '';
+                    }
+                    break;
+                    
+                case 'answer_rejected_by_admin':
+                    // Только если это НЕ админ и ответ неправильный
+                    if (!isAdmin && !data.is_correct) {
+                        document.getElementById('answer-input').disabled = false;
+                        document.getElementById('answer-btn').disabled = false;
+                        canAnswer = true;
+                    }
+                    if (isAdmin) {
+                        document.getElementById('pending-answer-container').innerHTML = '';
+                    }
+                    break;
+                    
+                case 'answer_timeout':
+                    document.getElementById('answer-input').disabled = true;
+                    document.getElementById('answer-btn').disabled = true;
+                    canAnswer = false;
+                    break;
+                    
+                case 'game_ended':
+                    isGameActive = false;
+                    document.getElementById('game-status').textContent = '🏁 Игра окончена';
+                    document.getElementById('game-status').className = 'status waiting';
+                    document.getElementById('music-player').style.display = 'none';
+                    document.getElementById('answer-section').style.display = 'none';
+                    document.getElementById('next-question-btn').style.display = 'none';
+                    document.getElementById('start-game-btn').style.display = 'block';
+                    break;
+                    
+                case 'chat':
+                    addChatMessage(data.user, data.message);
+                    break;
+            }
+        }
+
+        // ИСПРАВЛЕННАЯ функция обновления игроков
+        function updatePlayers(players) {
+            const container = document.getElementById('players-container');
+            container.innerHTML = '';
+            
+            if (!players || players.length === 0) {
+                container.innerHTML = '<p style="color: #666; text-align: center;">Нет игроков</p>';
+                return;
+            }
+            
+            players.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'player-card';
+                card.id = `player-${p.id}`;
+                
+                // ВАЖНО: используем p.name, а не p.username!
+                const playerName = p.name || 'Игрок';
+                const playerScore = p.score || 0;
+                const crown = p.is_admin ? '👑' : '';
+                
+                card.innerHTML = `
+                    <span class="player-name">${playerName} ${crown}</span>
+                    <span class="player-score">${playerScore} очков</span>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function showPendingAnswer(playerId, playerName, answer) {
+            const container = document.getElementById('pending-answer-container');
+            container.innerHTML = `
+                <div class="pending-answer">
+                    <strong>${playerName}</strong> отвечает:<br>
+                    "${answer}"
+                    <div class="admin-buttons">
+                        <button class="accept-btn" onclick="acceptAnswer('${playerId}')">✅ Принять</button>
+                        <button class="reject-btn" onclick="rejectAnswer('${playerId}')">❌ Отклонить</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitAnswer() {
+            const answer = document.getElementById('answer-input').value.trim();
+            if (!answer) {
+                alert('Введите ответ!');
+                return;
+            }
+            if (!canAnswer) {
+                alert('Сейчас нельзя отвечать!');
+                return;
+            }
+            ws.send(JSON.stringify({ type: 'answer', answer: answer }));
+            document.getElementById('answer-input').value = '';
+            document.getElementById('answer-input').disabled = true;
+            document.getElementById('answer-btn').disabled = true;
+            canAnswer = false;
+        }
+
+        function playAudio() {
+            const audio = document.getElementById('audio-player');
+            if (!currentQuestionUrl) {
+                alert('Нет аудио для воспроизведения');
+                return;
+            }
+            audio.src = currentQuestionUrl;
+            audio.style.display = 'block';
+            audio.play().catch(e => console.error('Audio play error:', e));
+        }
+
+        function startGame() { 
+            ws.send(JSON.stringify({ type: 'start_game' })); 
+        }
+        
+        function nextQuestion() { 
+            ws.send(JSON.stringify({ type: 'next_question' })); 
+        }
+        
+        function acceptAnswer(playerId) { 
+            ws.send(JSON.stringify({ type: 'accept_answer', player_id: playerId })); 
+        }
+        
+        function rejectAnswer(playerId) { 
+            ws.send(JSON.stringify({ type: 'reject_answer', player_id: playerId })); 
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            ws.send(JSON.stringify({ type: 'chat', message: msg }));
+            input.value = '';
+        }
+
+        function addChatMessage(user, message) {
+            const container = document.getElementById('chat-messages');
+            const el = document.createElement('div');
+            el.className = 'chat-message';
+            el.innerHTML = `<span class="message-user">${user}:</span> ${message}`;
+            container.appendChild(el);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Запускаем WebSocket
+        connectWebSocket();
+    </script>
+</body>
+</html>

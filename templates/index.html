@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Угадай мелодию - Музыкальная викторина</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+        }
+        h1 { color: #333; margin-bottom: 30px; text-align: center; font-size: 32px; }
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            margin-bottom: -2px;
+        }
+        .form { display: none; }
+        .form.active { display: block; }
+        .input-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover { background: #5a67d8; }
+        .room-list {
+            margin-top: 30px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        .room-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .join-btn {
+            width: auto;
+            padding: 8px 20px;
+            background: #48bb78;
+        }
+        .error { color: #e53e3e; margin-top: 10px; text-align: center; }
+        .success { color: #38a169; margin-top: 10px; text-align: center; }
+        .welcome-card {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+            margin-bottom: 20px;
+        }
+        .logout-btn {
+            background: #f56565;
+            margin-top: 20px;
+            width: auto;
+            padding: 10px 30px;
+        }
+        .admin-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fefcbf;
+            border-radius: 10px;
+            border: 2px solid #ecc94b;
+        }
+        .admin-btn {
+            background: #9f7aea;
+            margin-top: 15px;
+            width: auto;
+            padding: 12px 30px;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .admin-btn:hover {
+            background: #805ad5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Угадай мелодию</h1>
+        
+        <div id="auth-container"></div>
+        
+        <div id="unauth-container">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('login')">Вход</div>
+                <div class="tab" onclick="switchTab('register')">Регистрация</div>
+            </div>
+            
+            <div id="login-form" class="form active">
+                <div class="input-group">
+                    <label>Логин</label>
+                    <input type="text" id="login-username" placeholder="Введите логин">
+                </div>
+                <div class="input-group">
+                    <label>Пароль</label>
+                    <input type="password" id="login-password" placeholder="Введите пароль">
+                </div>
+                <button onclick="login()">Войти</button>
+                <div id="login-error" class="error"></div>
+            </div>
+            
+            <div id="register-form" class="form">
+                <div class="input-group">
+                    <label>Логин</label>
+                    <input type="text" id="register-username" placeholder="Придумайте логин">
+                </div>
+                <div class="input-group">
+                    <label>Пароль</label>
+                    <input type="password" id="register-password" placeholder="Придумайте пароль">
+                </div>
+                <div class="input-group">
+                    <label>Подтверждение</label>
+                    <input type="password" id="register-confirm" placeholder="Повторите пароль">
+                </div>
+                <button onclick="register()">Зарегистрироваться</button>
+                <div id="register-error" class="error"></div>
+                <div id="register-success" class="success"></div>
+            </div>
+        </div>
+        
+        <div class="room-list">
+            <h3>🎮 Активные игры</h3>
+            <div id="rooms-container">
+                <p style="color: #666; text-align: center;">Загрузка игр...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function checkAuth() {
+            const token = localStorage.getItem('token');
+            const authContainer = document.getElementById('auth-container');
+            const unauthContainer = document.getElementById('unauth-container');
+            
+            if (token) {
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    
+                    unauthContainer.style.display = 'none';
+                    
+                    let adminHtml = '';
+                    if (payload.is_admin) {
+                        adminHtml = `
+                            <div class="admin-section">
+                                <h3>👑 Панель администратора</h3>
+                                <p style="margin-bottom: 15px;">Управляйте играми и вопросами</p>
+                                <button onclick="goToAdmin()" class="admin-btn">
+                                    Перейти в админ-панель
+                                </button>
+                            </div>
+                        `;
+                    }
+                    
+                    authContainer.innerHTML = `
+                        <div class="welcome-card">
+                            <h2>🎉 Добро пожаловать, ${payload.username}!</h2>
+                            <p style="margin: 15px 0;">Вы успешно авторизованы</p>
+                            ${adminHtml}
+                            <button onclick="logout()" class="logout-btn">
+                                Выйти
+                            </button>
+                        </div>
+                    `;
+                    
+                } catch (e) {
+                    console.error('Token decode error:', e);
+                    localStorage.removeItem('token');
+                    unauthContainer.style.display = 'block';
+                    authContainer.innerHTML = '';
+                }
+            } else {
+                unauthContainer.style.display = 'block';
+                authContainer.innerHTML = '';
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.form').forEach(f => f.classList.remove('active'));
+            
+            if (tab === 'login') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('login-form').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('register-form').classList.add('active');
+            }
+        }
+        
+        async function login() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            
+            if (!username || !password) {
+                document.getElementById('login-error').textContent = 'Заполните все поля';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/auth/login?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    localStorage.setItem('token', data.access_token);
+                    
+                    document.getElementById('login-username').value = '';
+                    document.getElementById('login-password').value = '';
+                    document.getElementById('login-error').textContent = '';
+                    
+                    checkAuth();
+                    
+                } else {
+                    document.getElementById('login-error').textContent = data.detail || 'Ошибка входа';
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                document.getElementById('login-error').textContent = 'Ошибка соединения';
+            }
+        }
+        
+        async function register() {
+            const username = document.getElementById('register-username').value.trim();
+            const password = document.getElementById('register-password').value.trim();
+            const confirm = document.getElementById('register-confirm').value.trim();
+            
+            if (!username || !password || !confirm) {
+                document.getElementById('register-error').textContent = 'Заполните все поля';
+                return;
+            }
+            
+            if (password !== confirm) {
+                document.getElementById('register-error').textContent = 'Пароли не совпадают';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/auth/register?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('register-success').textContent = '✅ Регистрация успешна! Теперь войдите.';
+                    document.getElementById('register-error').textContent = '';
+                    
+                    document.getElementById('register-username').value = '';
+                    document.getElementById('register-password').value = '';
+                    document.getElementById('register-confirm').value = '';
+                    
+                    setTimeout(() => switchTab('login'), 1500);
+                } else {
+                    document.getElementById('register-error').textContent = data.detail || 'Ошибка регистрации';
+                }
+            } catch (error) {
+                document.getElementById('register-error').textContent = 'Ошибка соединения';
+            }
+        }
+        
+        // ========== ИСПРАВЛЕННАЯ ФУНКЦИЯ ==========
+        function goToAdmin() {
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                alert('Сначала войдите!');
+                return;
+            }
+            
+            // ПЕРЕДАЕМ ТОКЕН ЧЕРЕЗ URL!
+            window.location.href = '/admin/?token=' + encodeURIComponent(token);
+        }
+        // ==========================================
+        
+        function logout() {
+            localStorage.removeItem('token');
+            checkAuth();
+            switchTab('login');
+        }
+        
+        async function loadActiveGames() {
+            try {
+                const response = await fetch('/api/games/active');
+                const games = await response.json();
+                const container = document.getElementById('rooms-container');
+                
+                if (!games || games.length === 0) {
+                    container.innerHTML = '<p style="color: #666; text-align: center;">Нет активных игр</p>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                games.forEach(game => {
+                    const roomElement = document.createElement('div');
+                    roomElement.className = 'room-item';
+                    roomElement.innerHTML = `
+                        <div>
+                            <strong>${escapeHtml(game.name)}</strong><br>
+                            <span style="font-size: 12px; color: #666;">
+                                Создатель: ${escapeHtml(game.creator || 'Неизвестно')} | 
+                                Вопросов: ${game.questions || 0}
+                            </span>
+                        </div>
+                        <button class="join-btn" onclick="window.location.href='/game/${game.id}'">
+                            Играть
+                        </button>
+                    `;
+                    container.appendChild(roomElement);
+                });
+            } catch (error) {
+                console.error('Error loading games:', error);
+                document.getElementById('rooms-container').innerHTML = 
+                    '<p style="color: #666; text-align: center;">Ошибка загрузки игр</p>';
+            }
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        checkAuth();
+        loadActiveGames();
+    </script>
+</body>
+</html>
